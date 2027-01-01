@@ -444,7 +444,7 @@ async function deepseekGenerate(
       }[];
     };
 
-    if (!data || !data.choices || !data.choices[0]?.message) {
+    if (!data?.choices?.[0]?.message) {
       throw new Error('Invalid response format from DeepSeek API');
     }
 

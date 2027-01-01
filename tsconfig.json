@@ -2,8 +2,8 @@
   "extends": "@tsconfig/node24/tsconfig.json",
   "compilerOptions": {
     "outDir": "dist/src",
-    "baseUrl": ".",
     "module": "esnext",
+    "types": ["bun"],
     "moduleResolution": "bundler",
     "allowUnusedLabels": false,
     "allowUnreachableCode": false,

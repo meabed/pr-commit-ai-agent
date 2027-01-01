@@ -305,7 +305,7 @@ async function getUpstreamBranch(
     let branchInfo: BranchSummary;
     try {
       branchInfo = await git.branch();
-      if (!branchInfo || !branchInfo.current) {
+      if (!branchInfo?.current) {
         logger.error(red('[BRANCH] Branch information is undefined or missing current branch.'));
         throw new Error('Could not determine current branch');
       }
@@ -334,7 +334,7 @@ async function getUpstreamBranch(
     let remoteBranches: BranchSummary;
     try {
       remoteBranches = await git.branch(['--remotes']);
-      if (!remoteBranches || !remoteBranches.all) {
+      if (!remoteBranches?.all) {
         logger.error(red('[BRANCH] Remote branches information is undefined.'));
         throw new Error('Could not retrieve remote branches');
       }
@@ -642,7 +642,7 @@ async function optimizeCommitMessages(
 
   // Only focus on the last commit for optimization
   const lastCommit = commits?.all?.[0];
-  if (!lastCommit || !lastCommit.hash) {
+  if (!lastCommit?.hash) {
     logger.info(yellow('[OPTIMIZE] No commits found to optimize'));
     return;
   }
@@ -884,7 +884,7 @@ async function createAndPushPR(
   let latestCommit: LogResult;
   try {
     latestCommit = await git.log(['-1']);
-    if (!latestCommit || !latestCommit.latest) {
+    if (!latestCommit?.latest) {
       logger.error(red('[PR-CREATE] Latest commit information is undefined.'));
       throw new Error('Could not retrieve latest commit information');
     }
@@ -899,7 +899,7 @@ async function createAndPushPR(
   let branchSummary: BranchSummary;
   try {
     branchSummary = await git.branch();
-    if (!branchSummary || !branchSummary.current) {
+    if (!branchSummary?.current) {
       logger.error(red('[PR-CREATE] Branch summary or current branch is undefined.'));
       throw new Error('Could not determine current branch');
     }
