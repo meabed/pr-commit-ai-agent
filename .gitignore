@@ -121,3 +121,7 @@ TODO
 # Bun specific
 bun.lockb
 .bun/
+
+# Website
+next-env.d.ts
+.vercel

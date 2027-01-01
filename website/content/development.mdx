@@ -1,0 +1,35 @@
+---
+title: Contributing
+description: Set up the repository, run the checks, and record the demos again.
+---
+
+# Contributing
+
+```sh
+git clone https://github.com/meabed/pr-commit-ai-agent
+cd pr-commit-ai-agent
+bun install
+bun run check && bun run test && bun run build
+```
+
+`bun run start` runs the command from the source. The tests run it in a real repository, against a local server in place of the model.
+
+Work on a branch from `develop`, and open the pull request against `develop`.
+
+## This website
+
+```sh
+bun run --cwd website dev
+```
+
+## The recordings
+
+One script makes all [recordings](/recordings). It starts a container, installs the published version, and runs it on a small project with a real model and a real repository on GitHub. It needs Docker, a key, and a repository whose name ends with `-demo`, because it resets that repository.
+
+```sh
+cd website/recordings
+export OPENAI_API_KEY=your-key OPENAI_BASE_URL=https://api.z.ai/api/coding/paas/v4 MODEL=glm-5.4
+GH_TOKEN=$(gh auth token) python3 record.py you/your-repository-demo
+```
+
+The script shortens the waiting time for the model to two seconds. It changes nothing else, and stops if a key is on the screen.

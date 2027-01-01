@@ -1,0 +1,42 @@
+---
+title: Recordings
+description: Four real runs of ggpr on a small project, with the commits and the pull request they made.
+---
+
+import { Recording } from '../components/recording';
+
+# Recordings
+
+Each recording shows the published version in a fresh container, on [a small project](https://github.com/meabed/pr-commit-ai-agent-demo) with a cart. The texts come from GLM 5.4. The waiting time for the model is cut to two seconds; in these runs it was 20 to 60 seconds for each text. Nothing else is changed.
+
+## Write a commit
+
+Discount codes are new in the cart. `ggpr` asks before each step.
+
+<Recording name='commit' label='Recording: ggpr reads three changed files, writes a commit message with four points, and commits after a yes.' poster={9.5} />
+
+[How it works](/guide/commit)
+
+## Improve “fix stuff”
+
+The last commit has a message that says nothing. `ggpr` reads the change and suggests another.
+
+<Recording name='improve' label='Recording: the last commit is called “fix stuff”. ggpr suggests a message about rounding discounts to whole cents and amends the commit after a yes.' poster={9} />
+
+[How it works](/guide/improve)
+
+## Open a pull request
+
+From three changed files to an open pull request, with one command.
+
+<Recording name='pull-request' label='Recording: ggpr --pr --yes commits a change, creates the branch feat/cart-flat-rate-shipping, pushes it and opens a pull request.' poster={9.2} />
+
+[See the pull request on GitHub](https://github.com/meabed/pr-commit-ai-agent-demo/pull/2)
+
+## Update the pull request
+
+Shipping now depends on the country. The same command pushes the new commit and rewrites the description.
+
+<Recording name='update' label='Recording: on the same branch, ggpr --pr --yes commits another change, pushes it to the open pull request, and rewrites the title and the description.' poster={13} />
+
+[How it works](/guide/pull-requests)

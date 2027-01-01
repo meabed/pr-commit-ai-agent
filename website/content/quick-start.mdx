@@ -1,0 +1,53 @@
+---
+title: Quick start
+description: Install the command, give it a model, and let it write your next commit.
+---
+
+# Quick start
+
+You need [Node.js](https://nodejs.org) 22.12 or newer and Git. For pull requests you also need the [GitHub CLI](https://cli.github.com).
+
+## 1. Install
+
+```sh npm2yarn
+npm install -g pr-commit-ai-agent
+```
+
+The command is `ggpr`.
+
+## 2. Choose a model
+
+Take one provider and set its key. This example uses Claude:
+
+```sh
+export LLM_PROVIDER=anthropic
+export ANTHROPIC_API_KEY=your-key
+```
+
+`ggpr` saves these values, so you set them once. `ggpr config` asks for the same values step by step. See [Models](/providers) for OpenAI, Gemini, DeepSeek, Ollama on your own computer, and any service with an OpenAI-compatible API.
+
+## 3. Write a commit
+
+Change some files in a repository that has a remote, then run:
+
+```sh
+ggpr
+```
+
+It shows each step and waits for your answer. Press Enter for yes. Nothing is committed before you have seen the message.
+
+## 4. Open a pull request
+
+```sh
+gh auth login
+ggpr --pr
+```
+
+With `--pr` the same run also makes a branch, pushes it and opens the pull request on GitHub.
+
+## Next
+
+- [Write a commit](/guide/commit)
+- [Improve the last commit message](/guide/improve)
+- [Open and update pull requests](/guide/pull-requests)
+- [All commands and settings](/configuration)

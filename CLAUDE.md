@@ -98,5 +98,13 @@ User configuration is stored via the `conf` package in platform-specific locatio
 The `llm.ts` service provides a unified interface for multiple providers:
 - Supports streaming and non-streaming responses
 - Logs the token counts that the provider returns
-- Logs all requests to `~/.pr-commit-ai-agent/logs/` for debugging
+- With `--log-request`, saves requests and answers in `~/.llm-logs`
 - Handles provider-specific configurations (API keys, base URLs, models)
+
+## Website
+
+`website/` is https://pr-commit-ai-agent.vercel.app (Nextra). Vercel deploys it from `master`.
+
+- User docs live in `website/content`. Update them, `README.md` and `skills/pr-commit-ai-agent/SKILL.md` in the same change as the behavior.
+- `website/recordings/record.py` records the demos with the published version, a real model and a real repository. Run it again when the output of `ggpr` changes, then update `website/lib/runs.ts`: a test checks that its texts are in the recordings.
+- Commits with the scope `website` never publish the package.

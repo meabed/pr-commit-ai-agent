@@ -1,0 +1,33 @@
+---
+title: What is sent
+description: What ggpr sends to the model, what it leaves out, and how to keep your code on your computer.
+---
+
+# What is sent
+
+`ggpr` has no server of its own. It talks to the provider you choose, with your key, and to GitHub through the GitHub CLI.
+
+## To the model
+
+| Step | What the model gets |
+| --- | --- |
+| Commit message | The diff of every changed file, and the whole text of new files |
+| Improved message | The current message, the last commit, and the diff to the target branch |
+| Pull request | The last commit message, the names of your local branches, and the diff to the target branch |
+| Update of a pull request | Its title and description, the list of commits, and the last commit |
+
+Lockfiles and `tsconfig.json` in the top folder are left out of the commit message step.
+
+## Check new files first
+
+A commit takes everything that `git status` shows, and new files are sent to the model. Before you run `ggpr`, make sure that files with secrets are in `.gitignore`.
+
+## Keep the code on your computer
+
+Use [Ollama](/providers#a-model-on-your-computer). The requests then go to `localhost`, and only Git and the GitHub CLI use the network.
+
+## On your disk
+
+- Settings and keys are saved as plain text. See [where](/configuration#where-the-settings-are-saved).
+- With `--log-request`, requests and answers are saved in `~/.llm-logs`. They contain your diffs. `ggpr logs` shows them and can delete them.
+- Git notes under `refs/notes/pr-agent` mark the commits that `ggpr` wrote. They stay in your local repository.

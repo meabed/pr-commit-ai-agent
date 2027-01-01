@@ -1,0 +1,55 @@
+---
+title: Commands and settings
+description: Every command, option and environment variable of ggpr, and where the settings are saved.
+---
+
+# Commands and settings
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `ggpr` | Writes the commit, and with `--pr` the pull request. The same as `ggpr create`. |
+| `ggpr config` | Shows the settings and changes them step by step. |
+| `ggpr logs` | Shows the saved requests to the model. |
+| `ggpr info` | Shows the Node.js version, the folder and the path of the settings. |
+
+## Options of `ggpr`
+
+| Option | What it does |
+| --- | --- |
+| `--yes`, `-y` | Answers yes to every question. |
+| `--pr` | Also makes a branch, pushes it and opens or updates the pull request. |
+| `--draft` | Opens the pull request as a draft. |
+| `--provider <name>` | Uses this provider for one run. |
+| `--model <name>` | Uses this model for one run. |
+| `--log-request` | Saves the requests and answers of this run for `ggpr logs`. |
+| `--version` | Prints the version. |
+| `--help` | Prints the commands and options. |
+
+`--yes` cannot choose a target branch for you. If your branch does not track a remote branch, `ggpr` still asks.
+
+## Environment variables
+
+| Variable | What it sets |
+| --- | --- |
+| `LLM_PROVIDER` | `openai`, `anthropic`, `gemini`, `deepseek` or `ollama` |
+| `MODEL` | The model for every provider |
+| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `DEEPSEEK_API_KEY`, `OLLAMA_API_KEY` | The key of the provider |
+| `OPENAI_BASE_URL` | The address of an OpenAI-compatible service |
+| `DEEPSEEK_BASE_URL` | Another address for DeepSeek |
+| `OLLAMA_BASE_URL` | The full address of Ollama's generate endpoint |
+
+A `.env` file in the current folder works too.
+
+## Where the settings are saved
+
+`ggpr` saves the values of these variables in a file, so the next run works without them:
+
+- macOS: `~/Library/Preferences/pr-commit-ai-agent-nodejs/config.json`
+- Linux: `~/.config/pr-commit-ai-agent-nodejs/config.json`
+- Windows: `%APPDATA%\pr-commit-ai-agent-nodejs\Config\config.json`
+
+The file holds your keys as plain text. To remove them, run `ggpr config` and choose the reset, or delete the file. `ggpr info` prints its path.
+
+A value from the environment wins over the saved one and replaces it.

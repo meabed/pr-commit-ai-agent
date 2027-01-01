@@ -1,0 +1,384 @@
+:root {
+  --ink: #1b1715;
+  --ink-muted: #6a5f5a;
+  --rule: #e6ddd8;
+  --pane: #ffffff;
+  --mark: #fbe7dd;
+  --accent: #b03f12;
+  --added: #e3f5e8;
+  --added-ink: #14622f;
+  --removed: #fbe6e6;
+  --removed-ink: #9c2424;
+  --night: #0e1420;
+}
+
+html.dark {
+  --ink: #f2ecea;
+  --ink-muted: #a89e9a;
+  --rule: #2c313d;
+  --pane: #161a23;
+  --mark: #3a231a;
+  --accent: #ff9a6b;
+  --added: #12301f;
+  --added-ink: #8fe0ac;
+  --removed: #3a1a1e;
+  --removed-ink: #ffa8a8;
+}
+
+body {
+  --font-mono: var(--font-code), ui-monospace, monospace;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+code,
+pre {
+  font-family: var(--font-mono);
+  font-feature-settings: normal !important;
+  font-variant-ligatures: none !important;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.logo-name {
+  white-space: nowrap;
+}
+
+.logo svg {
+  color: var(--accent);
+}
+
+.nav-links {
+  display: flex;
+  gap: 20px;
+  order: -1;
+  font-size: 0.92rem;
+}
+
+.nextra-navbar nav > a:has(.logo) {
+  order: -2;
+}
+
+.nav-links a:hover {
+  color: var(--accent);
+}
+
+/* The theme switch is in the top bar, on every page. */
+.nextra-sidebar-footer button[title='Change theme'] {
+  display: none;
+}
+
+/* Home */
+
+.home {
+  --gap: clamp(72px, 10vw, 128px);
+  color: var(--ink);
+  padding-block: clamp(28px, 5vw, 64px) 40px;
+}
+
+.home h1,
+.home h2 {
+  color: var(--ink);
+}
+
+.home h1 {
+  max-width: 19ch;
+  margin: 0;
+  font-size: clamp(2.6rem, 6.4vw, 4.9rem);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.home h2 {
+  max-width: 24ch;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  font-size: clamp(1.7rem, 3.4vw, 2.5rem);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.home section > p,
+.home .home-lead p {
+  max-width: 60ch;
+  margin: 16px 0 0;
+  color: var(--ink-muted);
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 28px 0 44px;
+}
+
+.home-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home-actions a:first-child {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--pane);
+}
+
+.home-actions a:hover {
+  border-color: var(--ink);
+}
+
+.home-section {
+  margin-top: var(--gap);
+}
+
+.home-split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(28px, 5vw, 64px);
+  align-items: center;
+  margin-top: var(--gap);
+}
+
+.home-media {
+  margin-top: 32px;
+}
+
+/* A change, and what the tool wrote about it. */
+
+.written {
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--pane);
+}
+
+.written-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--rule);
+  padding: 8px;
+  scrollbar-width: none;
+}
+
+.written-tabs button {
+  min-height: 36px;
+  border-radius: 6px;
+  padding: 0 14px;
+  color: var(--ink-muted);
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.written-tabs button:hover {
+  color: var(--ink);
+}
+
+.written-tabs button[aria-selected='true'] {
+  background: var(--mark);
+  color: var(--ink);
+}
+
+.written-tabs button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.written-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.written-pane {
+  min-width: 0;
+}
+
+.written-pane + .written-pane {
+  border-left: 1px solid var(--rule);
+}
+
+.written-pane h3 {
+  margin: 0;
+  padding: 16px 20px 0;
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.written-pane pre {
+  height: 400px;
+  margin: 0;
+  overflow: auto;
+  padding: 12px 0 18px;
+  font: 500 0.8rem/1.7 var(--font-mono);
+  scrollbar-width: thin;
+}
+
+.written-pane pre span {
+  display: block;
+  min-height: 1.7em;
+  padding: 0 20px;
+}
+
+.written-diff span {
+  width: max-content;
+  min-width: 100%;
+  white-space: pre;
+}
+
+.written-text span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.written-text span:first-child {
+  font-weight: 700;
+}
+
+.diff-added {
+  background: var(--added);
+  color: var(--added-ink);
+}
+
+.diff-removed {
+  background: var(--removed);
+  color: var(--removed-ink);
+}
+
+.diff-file {
+  color: var(--ink-muted);
+}
+
+/* Recordings stay dark in both themes. */
+
+.recording {
+  margin-top: 20px;
+  overflow-x: auto;
+  border-radius: 10px;
+  background: var(--night);
+}
+
+/* As high as the player will be, so nothing moves. Below this width the text is too small to read. */
+.recording > div {
+  aspect-ratio: 4 / 3;
+  min-width: 620px;
+}
+
+.recording .ap-player {
+  border-radius: 10px;
+}
+
+div.ap-player.asciinema-player-theme-ggpr {
+  --term-color-foreground: #e6ebf5;
+  --term-color-background: #0e1420;
+  --term-color-0: #1b2333;
+  --term-color-1: #ff8f8f;
+  --term-color-2: #7fdca4;
+  --term-color-3: #f3c969;
+  --term-color-4: #86b4ff;
+  --term-color-5: #d3a4ff;
+  --term-color-6: #7fd6e8;
+  --term-color-7: #e6ebf5;
+  --term-color-8: #7d89a5;
+}
+
+/* Screenshots */
+
+.shot {
+  overflow: hidden;
+  margin-top: 24px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.shot .shot-dark {
+  display: none;
+}
+
+html.dark .shot .shot-dark {
+  display: block;
+}
+
+html.dark .shot .shot-light {
+  display: none;
+}
+
+/* Tables on the home page */
+
+.facts {
+  width: 100%;
+  margin-top: 28px;
+  border-collapse: collapse;
+}
+
+.facts th,
+.facts td {
+  padding: 14px 16px 14px 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts thead th {
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.facts tbody th {
+  font-weight: 500;
+}
+
+@media (max-width: 900px) {
+  .home-split,
+  .written-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .written-pane + .written-pane {
+    border-top: 1px solid var(--rule);
+    border-left: 0;
+  }
+
+  .written-pane pre {
+    height: auto;
+    max-height: 340px;
+  }
+
+  .nav-links {
+    display: none;
+  }
+
+  .logo {
+    font-size: 16px;
+  }
+}
