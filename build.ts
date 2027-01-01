@@ -19,7 +19,6 @@ await Bun.build({
     'consola',
     'dotenv',
     'ai',
-    'llm-cost',
     'uuid',
     'giget'
   ]

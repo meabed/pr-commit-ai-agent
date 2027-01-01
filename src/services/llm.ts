@@ -4,7 +4,6 @@ import * as path from 'node:path';
 import { createGoogleGenerativeAI, type GoogleGenerativeAIProvider } from '@ai-sdk/google';
 import Anthropic from '@anthropic-ai/sdk';
 import { type GenerateObjectResult, generateObject, jsonSchema } from 'ai';
-import { tokenizeAndEstimateCost } from 'llm-cost';
 import { OpenAI } from 'openai';
 import type { ChatCompletion } from 'openai/resources/chat/completions/completions';
 import type { Response } from 'openai/resources/responses/responses';
@@ -35,7 +34,7 @@ interface LLMLogEntry {
   text?: string;
   error?: string;
   executionTimeMs?: number;
-  tokenUsage?: LLMCostEstimate;
+  tokenUsage?: TokenUsage;
 }
 
 /**
@@ -199,61 +198,19 @@ function unwrapJsonBlock(text: string): string {
   return text.replace(/^```json\n/, '').replace(/\n```$/, '');
 }
 
-type LLMCostEstimate = {
+type TokenUsage = {
   inputTokens: number;
   outputTokens: number;
   totalTokens: number;
-  cost?: number;
 };
 
-/**
- * Log token count and estimated cost information
- *
- * @param model The model being used
- * @param input The input prompt
- * @param output Optional output text
- * @returns The token usage information or undefined if calculation fails
- */
-async function logTokensAndCost(model: string, input: string, output?: string): Promise<LLMCostEstimate | undefined> {
-  try {
-    // If output is provided, log combined input/output tokens and cost
-    if (output) {
-      const inputOutputCost = await tokenizeAndEstimateCost({
-        model,
-        input,
-        output
-      });
-
-      logger.info(
-        yellow(
-          `[LLM-TOKENS] Input tokens: ${inputOutputCost.inputTokens}, Output tokens: ${inputOutputCost.outputTokens}, Cost: ${inputOutputCost.cost}`
-        )
-      );
-
-      return {
-        inputTokens: inputOutputCost.inputTokens,
-        outputTokens: inputOutputCost.outputTokens,
-        totalTokens: inputOutputCost.inputTokens + inputOutputCost.outputTokens,
-        cost: inputOutputCost.cost
-      };
-    }
-    // Log input tokens
-    const inputToken = await tokenizeAndEstimateCost({
-      model,
-      input
-    });
-    logger.info(yellow(`[LLM-TOKENS] Input tokens: ${inputToken.inputTokens}`));
-
-    return {
-      inputTokens: inputToken.inputTokens,
-      outputTokens: 0,
-      totalTokens: inputToken.inputTokens,
-      cost: inputToken.cost
-    };
-  } catch (error) {
-    logger.warn(yellow(`[LLM-TOKENS] Failed to calculate token usage: ${(error as Error).message}`));
+/** Logs the tokens that the provider counted. Some compatible services leave them out. */
+function logTokens(inputTokens?: number, outputTokens?: number): TokenUsage | undefined {
+  if (inputTokens == null || outputTokens == null) {
     return undefined;
   }
+  logger.info(yellow(`[LLM-TOKENS] Input tokens: ${inputTokens}, Output tokens: ${outputTokens}`));
+  return { inputTokens, outputTokens, totalTokens: inputTokens + outputTokens };
 }
 
 /**
@@ -261,16 +218,13 @@ async function logTokensAndCost(model: string, input: string, output?: string): 
  */
 async function openaiGenerate(
   options: CompletionOptions
-): Promise<{ text: string; response: unknown; tokenUsage?: LLMCostEstimate }> {
+): Promise<{ text: string; response: unknown; tokenUsage?: TokenUsage }> {
   if (!openaiClient) {
     throw new Error('OpenAI client not initialized. Check your API key.');
   }
 
   const model = getModelForProvider('openai', options.model);
   logger.info(yellow(`[OPENAI] Making completion request with model: ${model}`));
-
-  // Log input tokens
-  await logTokensAndCost(model, options.prompt);
 
   logger.debug(
     `[OPENAI] Request params: temperature=${options.temperature || 0.1}, maxTokens=${options.maxTokens || 1000000}`
@@ -279,6 +233,7 @@ async function openaiGenerate(
   const clientBaseUrl = openaiClient.baseURL;
   let response: ChatCompletion | Response;
   let outputText = '';
+  let tokenUsage: TokenUsage | undefined;
   try {
     if (!clientBaseUrl.includes('api.openai.com')) {
       // use chat completion for non-openai.com base URLs like openrouter.ai
@@ -296,6 +251,7 @@ async function openaiGenerate(
       });
 
       outputText = response?.choices?.[0]?.message?.content || '';
+      tokenUsage = logTokens(response.usage?.prompt_tokens, response.usage?.completion_tokens);
     } else {
       response = await openaiClient.responses.create({
         model,
@@ -309,9 +265,8 @@ async function openaiGenerate(
       });
 
       outputText = response.output_text || '';
+      tokenUsage = logTokens(response.usage?.input_tokens, response.usage?.output_tokens);
     }
-    // Log combined input/output tokens and cost
-    const tokenUsage = await logTokensAndCost(model, options.prompt, outputText);
 
     return { text: unwrapJsonBlock(outputText), response, tokenUsage };
   } catch (error) {
@@ -324,16 +279,13 @@ async function openaiGenerate(
  */
 async function anthropicGenerate(
   options: CompletionOptions
-): Promise<{ text: string; response: unknown; tokenUsage?: LLMCostEstimate }> {
+): Promise<{ text: string; response: unknown; tokenUsage?: TokenUsage }> {
   if (!anthropicClient) {
     throw new Error('Anthropic client not initialized. Check your API key.');
   }
 
   const model = getModelForProvider('anthropic', options.model);
   logger.info(yellow(`[ANTHROPIC] Making completion request with model: ${model}`));
-
-  // Log input tokens
-  await logTokensAndCost(model, options.prompt);
 
   try {
     const response = await anthropicClient.messages.create({
@@ -352,8 +304,7 @@ async function anthropicGenerate(
       .map((block) => block.text)
       .join('');
 
-    // Log combined input/output tokens and cost
-    const tokenUsage = await logTokensAndCost(model, options.prompt, responseText);
+    const tokenUsage = logTokens(response.usage?.input_tokens, response.usage?.output_tokens);
 
     return { text: unwrapJsonBlock(responseText), response, tokenUsage };
   } catch (error) {
@@ -366,7 +317,7 @@ async function anthropicGenerate(
  */
 async function deepseekGenerate(
   options: CompletionOptions
-): Promise<{ text: string; response: unknown; tokenUsage?: LLMCostEstimate }> {
+): Promise<{ text: string; response: unknown; tokenUsage?: TokenUsage }> {
   if (!config.deepseek?.apiKey) {
     throw new Error('DeepSeek API key not configured.');
   }
@@ -377,9 +328,6 @@ async function deepseekGenerate(
   const client = new OpenAI({ apiKey: config.deepseek.apiKey, baseURL });
 
   logger.info(yellow(`[DEEPSEEK] Making completion request with model: ${model}`));
-
-  // Log input tokens
-  await logTokensAndCost(model, options.prompt);
 
   logger.debug(`[DEEPSEEK] Request params: maxTokens=${options.maxTokens ?? 'default'}, url=${baseURL}`);
 
@@ -396,8 +344,7 @@ async function deepseekGenerate(
       throw new Error('the response has no text');
     }
 
-    // Log combined input/output tokens and cost
-    const tokenUsage = await logTokensAndCost(model, options.prompt, responseText);
+    const tokenUsage = logTokens(response.usage?.prompt_tokens, response.usage?.completion_tokens);
 
     return { text: unwrapJsonBlock(responseText), response, tokenUsage };
   } catch (error) {
@@ -410,14 +357,11 @@ async function deepseekGenerate(
  */
 async function ollamaGenerate(
   options: CompletionOptions
-): Promise<{ response: unknown; text: string; tokenUsage?: LLMCostEstimate }> {
+): Promise<{ response: unknown; text: string; tokenUsage?: TokenUsage }> {
   const model = getModelForProvider('ollama', options.model);
   const apiUrl = config.ollama?.baseURL || 'http://localhost:11434/api/generate';
 
   logger.info(yellow(`[OLLAMA] Making completion request with model: ${model}`));
-
-  // Log input tokens
-  await logTokensAndCost(model, options.prompt);
 
   logger.debug(`[OLLAMA] Request params: temperature=${options.temperature || 0.1}, url=${apiUrl}`);
 
@@ -455,7 +399,11 @@ async function ollamaGenerate(
       throw new Error(`Ollama API error: ${response.status} ${response.statusText}`);
     }
 
-    const data = (await response.json()) as unknown as { response?: string };
+    const data = (await response.json()) as unknown as {
+      response?: string;
+      prompt_eval_count?: number;
+      eval_count?: number;
+    };
 
     if (!data || typeof data !== 'object' || !('response' in data)) {
       throw new Error('Invalid response format from Ollama API');
@@ -463,8 +411,7 @@ async function ollamaGenerate(
 
     const responseText = data.response || '';
 
-    // Log combined input/output tokens and cost
-    const tokenUsage = await logTokensAndCost(model, options.prompt, responseText);
+    const tokenUsage = logTokens(data.prompt_eval_count, data.eval_count);
 
     return { response: data, text: responseText, tokenUsage };
   } catch (error) {
@@ -478,7 +425,7 @@ async function ollamaGenerate(
 async function geminiGenerate(options: CompletionOptions): Promise<{
   response: GenerateObjectResult<unknown>;
   text: string;
-  tokenUsage: LLMCostEstimate | undefined;
+  tokenUsage: TokenUsage | undefined;
 }> {
   if (!geminiClient) {
     throw new Error('Gemini client not initialized. Check your API key.');
@@ -486,9 +433,6 @@ async function geminiGenerate(options: CompletionOptions): Promise<{
 
   const model = getModelForProvider('gemini', options.model);
   logger.info(yellow(`[GEMINI] Making completion request with model: ${model}`));
-
-  // Log input tokens
-  await logTokensAndCost(model, options.prompt);
 
   logger.debug(`[GEMINI] Request params: temperature=${options.temperature || 0.1}, model=${model}`);
 
@@ -504,8 +448,7 @@ async function geminiGenerate(options: CompletionOptions): Promise<{
     });
 
     const object = response.object ?? {};
-    // Log combined input/output tokens and cost
-    const tokenUsage = await logTokensAndCost(model, options.prompt, JSON.stringify(object));
+    const tokenUsage = logTokens(response.usage.inputTokens, response.usage.outputTokens);
 
     return { response, text: JSON.stringify(object), tokenUsage };
   } catch (error) {
@@ -553,7 +496,7 @@ export const generateCompletion = async (
   try {
     let response: unknown = {};
     let text = '';
-    let tokenUsage: LLMCostEstimate | undefined;
+    let tokenUsage: TokenUsage | undefined;
 
     switch (provider) {
       case 'openai': {
@@ -600,14 +543,7 @@ export const generateCompletion = async (
     logEntry.text = text;
     logEntry.executionTimeMs = Date.now() - startTime;
 
-    if (tokenUsage) {
-      logEntry.tokenUsage = {
-        inputTokens: tokenUsage.inputTokens,
-        outputTokens: tokenUsage.outputTokens,
-        totalTokens: tokenUsage.totalTokens,
-        cost: tokenUsage.cost
-      };
-    }
+    logEntry.tokenUsage = tokenUsage;
 
     // Only log the request if the logRequest option is true
     if (options.logRequest) {

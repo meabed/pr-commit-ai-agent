@@ -97,6 +97,6 @@ User configuration is stored via the `conf` package in platform-specific locatio
 
 The `llm.ts` service provides a unified interface for multiple providers:
 - Supports streaming and non-streaming responses
-- Includes cost estimation via `llm-cost` package
+- Logs the token counts that the provider returns
 - Logs all requests to `~/.pr-commit-ai-agent/logs/` for debugging
 - Handles provider-specific configurations (API keys, base URLs, models)

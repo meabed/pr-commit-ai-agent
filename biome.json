@@ -15,6 +15,7 @@
       "**/*.json",
       "**/*.mjs",
       "!**/node_modules",
+      "!website/recordings/project",
       "!**/dist",
       "!**/build",
       "!**/coverage",
