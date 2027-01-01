@@ -224,7 +224,7 @@ async function configureProvider(provider: string) {
 
     // Special handling for base URL
     if (key === 'baseURL' && provider === 'ollama') {
-      const options = ['http://localhost:11434/api/generate', 'http://localhost:11434/api/chat', 'Enter custom URL'];
+      const options = ['http://localhost:11434/api/generate', 'Enter custom URL'];
 
       const selectedOption = await logger.prompt(yellow(`[CONFIG] Select ${key}:`), {
         type: 'select',
@@ -306,7 +306,7 @@ async function performAction(action: ConfigAction, key?: string, value?: string)
 
       try {
         configInstance.set(key, finalValue);
-        logger.info(green(`Updated ${key} = ${finalValue}`));
+        logger.info(green(`Updated ${key} = ${key.endsWith('apiKey') ? '********' : finalValue}`));
       } catch (error) {
         logger.error(red(`Failed to set ${key}: ${(error as Error).message}`));
       }

@@ -122,3 +122,13 @@ test.each(['/v1', '/v1/chat/completions'])('commits with DeepSeek at base URL %s
   expect(requests[0]).not.toHaveProperty('max_tokens');
   expect((await git('status', '--porcelain')).trim()).toBe('');
 });
+
+test('prints its own version inside another project', async () => {
+  await writeFile(join(dir, 'repo/package.json'), JSON.stringify({ name: 'other', version: '9.9.9' }));
+  const { version } = await Bun.file(resolve('package.json')).json();
+  const output = await $`bun ${resolve('bin/run.ts')} --version`
+    .cwd(join(dir, 'repo'))
+    .env({ PATH: process.env.PATH, HOME: dir, XDG_CONFIG_HOME: dir })
+    .text();
+  expect(output.trim()).toBe(version);
+});
