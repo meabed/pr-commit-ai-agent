@@ -1,0 +1,30 @@
+---
+title: Coding agents
+description: Let a coding agent commit and open pull requests with ggpr, with a skill that tells it what to check.
+---
+
+# Coding agents
+
+Claude Code, Codex, Cursor and other agents can run `ggpr` for you. Install the skill, so that they know the commands and what to check before and after:
+
+```sh
+npx skills add meabed/pr-commit-ai-agent
+```
+
+Then ask in your own words:
+
+- "Commit this with ggpr."
+- "Open a draft pull request with ggpr."
+
+## What the skill tells the agent
+
+- Look at the changed files first, and stop if one holds a secret.
+- Run with `--yes`, because an agent cannot press Enter.
+- Push only when you asked for a pull request.
+- Compare the message with the diff, and give you the link.
+
+Read the [whole skill](https://github.com/meabed/pr-commit-ai-agent/blob/master/skills/pr-commit-ai-agent/SKILL.md).
+
+## Docs for agents
+
+[llms.txt](https://pr-commit-ai-agent.vercel.app/llms.txt) lists these pages as Markdown. Add `.md` to the address of a page to read only that one. [llms-full.txt](https://pr-commit-ai-agent.vercel.app/llms-full.txt) has all pages in one file.

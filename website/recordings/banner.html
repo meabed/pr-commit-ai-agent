@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8" />
+<!-- The source of public/banner.jpg: a screenshot of this page at 1280 by 640. -->
+<style>
+  body { box-sizing: border-box; width: 1280px; height: 640px; margin: 0; padding: 58px 68px 0; overflow: hidden; background: #10131a; color: #f2ecea; font-family: 'Helvetica Neue', Arial, sans-serif; }
+  .name { display: flex; align-items: center; gap: 14px; font-size: 32px; font-weight: 700; }
+  h1 { margin: 24px 0 40px; font-size: 74px; line-height: 1; letter-spacing: -0.045em; }
+  main { display: grid; grid-template-columns: 1fr 1.12fr; border: 1px solid #2c313d; border-radius: 12px; background: #161a23; }
+  pre { margin: 0; padding: 22px 0; font: 20px/1.6 Menlo, monospace; }
+  pre + pre { border-left: 1px solid #2c313d; }
+  pre span { display: block; padding: 0 26px; }
+  .on { background: #12301f; color: #8fe0ac; }
+  .off { background: #3a1a1e; color: #ffa8a8; }
+  b { color: #ff9a6b; }
+</style>
+<div class="name">
+  <svg viewBox="0 0 24 24" width="38" fill="none" stroke="#ff9a6b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8.5v7M8.5 6H13a5 5 0 0 1 5 5v4.5M6 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM6 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM18 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" /></svg>pr-commit-ai-agent
+</div>
+<h1>Your diff, written up for<br />the people who review it</h1>
+<main>
+  <pre><span># src/discounts.js</span><span class="off">- amount: subtotal * percent / 100</span><span class="on">+ amount: Math.round(subtotal *</span><span class="on">+   percent / 100)</span><span> </span></pre>
+  <pre><span>commit <s>fix stuff</s></span><span> </span><span><b>fix(discounts)</b>: round discount amounts</span><span>to whole cents to prevent fractional</span><span>cent values</span></pre>
+</main>

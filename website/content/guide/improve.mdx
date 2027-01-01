@@ -1,0 +1,30 @@
+---
+title: Improve the last message
+description: Replace a message like “fix stuff” with one that says what the commit does.
+---
+
+import { Recording } from '../../components/recording';
+
+# Improve the last message
+
+Commit the way you like, then run `ggpr` with a clean working tree. It reads the last commit and suggests a better message, with the reason.
+
+<Recording name='improve' label='Recording: the last commit is called “fix stuff”. ggpr suggests a message about rounding discounts to whole cents and amends the commit after a yes.' poster={9} />
+
+In this recording, `fix stuff` became:
+
+```text
+fix(discounts): round discount amounts to whole cents to prevent fractional cent values
+```
+
+## When it does this
+
+- The commit is on your branch, and not in the target branch yet.
+- It is the last commit. Older commits stay as they are.
+- It is not a merge commit, and `ggpr` did not write it.
+
+If the message is good already, `ggpr` says why and changes nothing.
+
+## It rewrites the commit
+
+The commit gets a new hash, as with `git commit --amend`. If you have pushed it already, your next push needs `git push --force-with-lease`. Do not do this on a branch that others work on.

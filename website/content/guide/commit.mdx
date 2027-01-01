@@ -1,0 +1,48 @@
+---
+title: Write a commit
+description: Turn your uncommitted changes into one commit, with a message that says what changed.
+---
+
+import { Recording } from '../../components/recording';
+
+# Write a commit
+
+Run `ggpr` in a repository with changes:
+
+```sh
+ggpr
+```
+
+<Recording name='commit' label='Recording: ggpr reads three changed files, writes a commit message with four points, and commits after a yes.' poster={9.5} />
+
+## What happens
+
+1. It shows the provider and the model, and asks if you are ready.
+2. It finds the branch that yours tracks, and asks if that is the target. If there is none, you choose one from the list of remote branches.
+3. It reads the diff of every changed file, and the text of new files.
+4. It asks before it sends them to the model.
+5. It shows the message. With yes, it stages everything and commits.
+
+The message follows [Conventional Commits](https://www.conventionalcommits.org): a type, a scope and a summary, then a list of the changes. Tools like semantic-release can read it.
+
+## One commit takes all changes
+
+`ggpr` commits everything that `git status` shows, staged or not. To leave a file out, stash it first:
+
+```sh
+git stash push -- notes.md
+ggpr
+git stash pop
+```
+
+## The message is not right
+
+Answer no to "Proceed with this commit?". Nothing is committed. Run `ggpr` again for another message, or accept it and correct it with `git commit --amend`.
+
+## Without questions
+
+```sh
+ggpr --yes
+```
+
+This answers yes to everything, also to the message. Read the result with `git log -1`.

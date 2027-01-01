@@ -1,0 +1,101 @@
+---
+title: 'pr-commit-ai-agent: commits and pull requests written from your diff'
+description: A command that reads your Git diff and writes the commit message, the branch name and the pull request, with the model you choose.
+---
+
+import { Recording } from '../components/recording';
+import { Written } from '../components/written';
+
+<div className='home'>
+
+# Your diff, written up for the people who review it
+
+<div className='home-lead'>
+
+Run `ggpr`. It reads what you changed, writes the commit message, and opens the pull request. You read each text before it is used.
+
+</div>
+
+<div className='home-actions'>
+  <a href='/quick-start'>Write your next commit</a>
+  <a href='/recordings'>Watch it work</a>
+</div>
+
+<Written />
+
+<section className='home-section'>
+
+## One command, from change to commit
+
+This is a real run. You press Enter to go on, and nothing is committed before you have seen the message.
+
+<Recording name='commit' label='Recording: ggpr reads three changed files, writes a commit message with four points, and commits after a yes.' poster={9.5} />
+
+</section>
+
+<section className='home-section'>
+
+## And on to the pull request
+
+`ggpr --pr` also names the branch, pushes it, and writes the title and the description. Here it noticed a rule to confirm and a missing test. [See this pull request on GitHub](https://github.com/meabed/pr-commit-ai-agent-demo/pull/2), after a second run updated it.
+
+<div className='shot'>
+  <img className='shot-light' src='/screenshots/pull-request-light.webp' width='1600' height='974' loading='lazy' alt='A pull request on GitHub with a summary, the changes, and notes for the review, written by ggpr.' />
+  <img className='shot-dark' src='/screenshots/pull-request-dark.webp' width='1600' height='974' loading='lazy' alt='A pull request on GitHub with a summary, the changes, and notes for the review, written by ggpr.' />
+</div>
+
+</section>
+
+<section className='home-section'>
+
+## Use the model you already have
+
+Set one key. Any model of the provider works, and [OpenAI-compatible services](/providers#any-openai-compatible-service) too.
+
+<table className='facts'>
+  <thead>
+    <tr>
+      <th scope='col'>Provider</th>
+      <th scope='col'>Default model</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope='row'>OpenAI</th>
+      <td>gpt-6.2-sol</td>
+    </tr>
+    <tr>
+      <th scope='row'>Claude</th>
+      <td>claude-sonnet-5-6</td>
+    </tr>
+    <tr>
+      <th scope='row'>Gemini</th>
+      <td>gemini-4-hydrogen</td>
+    </tr>
+    <tr>
+      <th scope='row'>DeepSeek</th>
+      <td>deepseek-flash</td>
+    </tr>
+    <tr>
+      <th scope='row'>Ollama, on your computer</th>
+      <td>llama2</td>
+    </tr>
+  </tbody>
+</table>
+
+</section>
+
+<section className='home-section'>
+
+## Try it on your next change
+
+Install it, set a key, and run it in any repository with a remote.
+
+<div className='home-actions'>
+  <a href='/quick-start'>Open the quick start</a>
+  <a href='/privacy'>See what is sent to the model</a>
+</div>
+
+</section>
+
+</div>

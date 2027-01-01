@@ -1,0 +1,56 @@
+---
+title: Models
+description: Set up OpenAI, Claude, Gemini, DeepSeek, Ollama or any OpenAI-compatible service, and choose the model.
+---
+
+# Models
+
+`ggpr` works with five providers. Each has a default model, and takes any other model of that provider.
+
+| Provider | `LLM_PROVIDER` | Key | Default model |
+| --- | --- | --- | --- |
+| OpenAI | `openai` | `OPENAI_API_KEY` | `gpt-6.2-sol` |
+| Claude | `anthropic` | `ANTHROPIC_API_KEY` | `claude-sonnet-5-6` |
+| Gemini | `gemini` | `GEMINI_API_KEY` | `gemini-4-hydrogen` |
+| DeepSeek | `deepseek` | `DEEPSEEK_API_KEY` | `deepseek-flash` |
+| Ollama | `ollama` | not needed | `llama2` |
+
+Without `LLM_PROVIDER`, it uses OpenAI.
+
+## Another model
+
+Set it for every run, or only for one:
+
+```sh
+export MODEL=claude-opus-5-6
+ggpr --provider anthropic --model claude-haiku-5-5
+```
+
+`MODEL` is one setting for all providers. When you change the provider, change the model too.
+
+## Any OpenAI-compatible service
+
+Keep the `openai` provider and set the address of the service. This works for every service that offers chat completions with JSON output, such as OpenRouter and Z.ai.
+
+The [recordings](/recordings) on this site were made this way, with GLM 5.4 from Z.ai:
+
+```sh
+export LLM_PROVIDER=openai
+export OPENAI_BASE_URL=https://api.z.ai/api/coding/paas/v4
+export OPENAI_API_KEY=your-key
+export MODEL=glm-5.4
+```
+
+## A model on your computer
+
+[Ollama](https://ollama.com) runs models locally, so your code stays on your computer.
+
+```sh
+ollama pull qwen2.5-coder
+export LLM_PROVIDER=ollama
+export MODEL=qwen2.5-coder
+```
+
+For Ollama on another computer, set `OLLAMA_BASE_URL` to the full address, for example `http://192.168.1.20:11434/api/generate`. If it asks for a token, set `OLLAMA_API_KEY`.
+
+Small models write shorter and less exact messages. Read the message before you accept it.

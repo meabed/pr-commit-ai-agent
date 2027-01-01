@@ -36,6 +36,9 @@
   "engines": {
     "node": ">=22.12"
   },
+  "workspaces": [
+    "website"
+  ],
   "files": [
     "dist",
     "bin"
@@ -104,5 +107,9 @@
     "tsup": "9.0.0",
     "typescript": "7.1.2"
   },
-  "packageManager": "bun"
+  "packageManager": "bun",
+  "patchedDependencies": {
+    "nextra-theme-docs@4.6.1": "patches/nextra-theme-docs@4.6.1.patch",
+    "nextra@4.6.1": "patches/nextra@4.6.1.patch"
+  }
 }
