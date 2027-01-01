@@ -7,7 +7,7 @@
 import * as process from 'node:process';
 import { blue, bold, gray, green, red, yellow } from 'picocolors';
 import type { ArgumentsCamelCase, Argv } from 'yargs';
-import { configInstance } from '../config';
+import { configPath } from '../config';
 import { logger } from '../logger';
 
 interface InfoArgv {
@@ -36,5 +36,5 @@ export async function handler(argv: ArgumentsCamelCase<InfoArgv>) {
   if (argv.full) {
     logger.box(gray(bold('[INFO] Process config:')), process.config);
   }
-  logger.info(`[INFO] Config path: ${configInstance.path}`);
+  logger.info(`[INFO] Config path: ${configPath}`);
 }

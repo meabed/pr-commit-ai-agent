@@ -11,15 +11,13 @@ GGPR (pr-commit-ai-agent) is an AI-powered CLI tool that enhances Git workflows 
 ### Build & Development
 ```bash
 bun run build       # Build the project using Bun
-bun run build:watch # Build with watch mode
 bun run compile     # Type-check using TypeScript compiler
-bun run clean       # Clean dist directory
 ```
 
 ### Testing
 ```bash
-bun test            # Run tests with Bun's built-in test runner
-bun test --watch    # Run tests in watch mode
+bun run test        # Run the command in real repositories against a local server
+bun run test:watch  # Run tests in watch mode
 ```
 
 ### Code Quality
@@ -59,23 +57,19 @@ ggpr                # Global command (after installation)
 - `prompts.ts` - System prompts for AI interactions
 
 #### Core Files
-- `src/config.ts` - Configuration management using `conf` package
+- `src/config.ts` - Settings: the defaults, the saved file, `.env` and the environment
 - `src/logger.ts` - Logging utilities using `consola`
 
-### Key Dependencies
-- **CLI Framework**: `yargs` for command parsing
-- **Git Operations**: `simple-git` for Git interactions
-- **LLM Providers**: Multiple SDKs (`openai`, `@anthropic-ai/sdk`, `@ai-sdk/google`, `ollama-ai-provider`)
-- **Process Management**: `execa` for subprocess execution
-- **Configuration**: `conf` for persistent settings
+### Dependencies
+Every user installs what is in `dependencies`, so keep it short: use Node.js for what it has, and put a package that can
+be bundled in `devDependencies` (`build.ts` bundles those).
 
-### Build Configuration
-- **Runtime**: Bun - all-in-one JavaScript runtime and toolkit
-- **TypeScript**: Node 20 target with strict type checking
-- **Bundler**: Bun's built-in bundler (configured in `build.ts`)
-- **Testing**: Bun's built-in test runner (migrated from Jest)
-- **Linting/Formatting**: Biome - all-in-one linter and formatter (replaces ESLint + Prettier)
-- **Package Manager**: Bun (v1.1.42)
+- **Models**: the AI SDK (`ai` and one `@ai-sdk/*` package for each API). Ollama is one `fetch`.
+- **CLI**: `yargs` for arguments, `consola` for output and questions, `simple-git` for Git, and the `gh` command for GitHub.
+
+### Tools
+Bun installs, builds (`build.ts`) and tests (`bun run test`); Biome lints and formats; the package runs on Node.js 22.12
+and newer.
 
 ## Workflow Implementation
 
@@ -88,15 +82,14 @@ The `create` command implements a sophisticated workflow:
 
 ## Configuration Storage
 
-User configuration is stored via the `conf` package in platform-specific locations:
+`config.json`, readable only by the user, is in:
 - macOS: `~/Library/Preferences/pr-commit-ai-agent-nodejs/`
 - Linux: `~/.config/pr-commit-ai-agent-nodejs/`
-- Windows: `%APPDATA%/pr-commit-ai-agent-nodejs/`
+- Windows: `%APPDATA%/pr-commit-ai-agent-nodejs/Config/`
 
 ## LLM Integration
 
 The `llm.ts` service provides a unified interface for multiple providers:
-- Supports streaming and non-streaming responses
 - Logs the token counts that the provider returns
 - With `--log-request`, saves requests and answers in `~/.llm-logs`
 - Handles provider-specific configurations (API keys, base URLs, models)
