@@ -14,12 +14,6 @@
       "matchPackagePatterns": ["*"],
       "matchUpdateTypes": ["major"],
       "labels": ["dependencies", "breaking"]
-    },
-    {
-      "description": "Version 1 of the SDK no longer accepts temperature, which this tool sends",
-      "matchPackageNames": ["@anthropic-ai/sdk"],
-      "matchUpdateTypes": ["major"],
-      "enabled": false
     }
   ]
 }
