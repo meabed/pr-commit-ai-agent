@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { logger } from './logger';
 
 const defaults = {
   llmProvider: 'openai',
@@ -115,7 +116,17 @@ function applyEnvironment() {
   }
 }
 
-export const config = readConfig();
+/** The settings load on import, where no command can catch an error. */
+function orExit<T>(load: () => T): T {
+  try {
+    return load();
+  } catch (error) {
+    logger.error((error as Error).message);
+    process.exit(1);
+  }
+}
+
+export const config = orExit(readConfig);
 
 try {
   process.loadEnvFile();
@@ -125,4 +136,4 @@ try {
     throw error;
   }
 }
-applyEnvironment();
+orExit(applyEnvironment);

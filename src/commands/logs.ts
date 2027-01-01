@@ -23,7 +23,7 @@ export async function handler() {
     try {
       await fs.access(logDir);
     } catch (_error) {
-      logger.error(red(`[LOGS-VIEWER] Log directory does not exist: ${logDir}`));
+      logger.info(yellow(`[LOGS-VIEWER] Log directory does not exist: ${logDir}`));
       logger.info(
         yellow('[LOGS-VIEWER] No logs have been created yet. Use --log-request flag with commands to generate logs.')
       );

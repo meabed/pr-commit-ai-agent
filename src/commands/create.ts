@@ -22,7 +22,6 @@ import { generateCompletion, type LLMProvider } from '../services/llm';
 
 export const command = 'create';
 export const describe = 'Generate commit messages and create a PR using AI';
-export const aliases = ['c'];
 
 interface CreateArgv {
   yes?: boolean;
@@ -258,10 +257,14 @@ export async function handler(argv: ArgumentsCamelCase<CreateArgv>) {
         return;
       }
 
-      await performGitOperation(
+      const committed = await performGitOperation(
         () => handleUncommittedChanges(git, status, globalConfirm),
         '[GIT] Failed to handle uncommitted changes'
       );
+      // Without the commit, a pull request would miss the changes.
+      if (committed === null) {
+        return;
+      }
     } else {
       logger.info(green('[GIT] Working directory is clean'));
     }
@@ -540,7 +543,7 @@ ${commitData.commitMessage}
   } catch (e) {
     logger.debug('[COMMIT] Raw response:', res);
     logger.error(red(`[COMMIT] Failed to parse LLM response as JSON: ${(e as Error).message}`));
-    process.exit(0);
+    process.exit(1);
   }
 
   return commitData;
@@ -759,7 +762,7 @@ async function optimizeCommitMessages(
       commitDiff = 'Failed to retrieve specific commit diff';
     }
   } catch (error) {
-    logger.error(red(`[OPTIMIZE] Failed to get commit diff: ${(error as Error).message}`));
+    logger.warn(yellow(`[OPTIMIZE] Failed to get commit diff: ${(error as Error).message}`));
     logger.info(yellow('[OPTIMIZE] Will continue with just the full branch diff for analysis'));
     commitDiff = 'Failed to retrieve specific commit diff';
   }
@@ -1376,7 +1379,7 @@ For more information, visit: https://cli.github.com/manual/installation
 
         if (createGhPrConfirm) {
           if (!isGitHubCliAvailable || !isGitHubCliConfigured) {
-            logger.warn(yellow('[PR-CREATE] GitHub CLI is not available or not properly configured.'));
+            logger.error(red('[PR-CREATE] GitHub CLI is not available or not properly configured.'));
             logger.info(yellow('[PR-CREATE] Create PR manually using:'));
             logger.info(`
 Title: ${prData.prTitle}
@@ -1416,7 +1419,7 @@ To: ${upstreamBranch.replace('origin/', '')}
               logger.info(green(`[PR-CREATE] PR URL: ${prUrl}`));
             } catch (error) {
               // Provide manual instructions if GitHub CLI fails or is not available
-              logger.warn(yellow(`[PR-CREATE] Could not automatically create PR: ${(error as Error).message}`));
+              logger.error(red(`[PR-CREATE] Could not automatically create PR: ${(error as Error).message}`));
               logger.info(yellow('[PR-CREATE] Please create it manually with:'));
               logger.info(`
 Title: ${prData.prTitle}
@@ -1426,7 +1429,7 @@ To: ${upstreamBranch.replace('origin/', '')}
 `);
             }
           } catch (error) {
-            logger.warn(yellow(`[PR-CREATE] Could not use the GitHub CLI: ${(error as Error).message}`));
+            logger.error(red(`[PR-CREATE] Could not use the GitHub CLI: ${(error as Error).message}`));
             logger.info(yellow('[PR-CREATE] Create PR manually using:'));
             logger.info(`
 Title: ${prData.prTitle}

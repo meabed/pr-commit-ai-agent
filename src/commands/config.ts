@@ -308,7 +308,7 @@ async function performAction(action: ConfigAction, key?: string, value?: string)
         setConfig(key, finalValue);
         logger.info(green(`Updated ${key} = ${key.endsWith('apiKey') ? '********' : finalValue}`));
       } catch (error) {
-        logger.error(red(`Failed to set ${key}: ${(error as Error).message}`));
+        logger.warn(yellow(`Failed to set ${key}: ${(error as Error).message}`));
       }
       break;
     }
