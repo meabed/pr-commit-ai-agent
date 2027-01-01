@@ -30,7 +30,7 @@ const run = async (provider: string, env: Record<string, string>) => {
   const proc = Bun.spawn(['bun', resolve('bin/run.ts'), '--yes', '--provider', provider], {
     cwd: join(dir, 'repo'),
     stdin: 'ignore',
-    stdout: 'ignore',
+    stdout: 'pipe',
     stderr: 'ignore',
     env: {
       PATH: process.env.PATH,
@@ -39,7 +39,7 @@ const run = async (provider: string, env: Record<string, string>) => {
       ...env
     }
   });
-  await proc.exited;
+  return proc.stdout.text();
 };
 
 const runClaude = () => run('anthropic', { ANTHROPIC_API_KEY: 'test', ANTHROPIC_BASE_URL: server.url.origin });
@@ -53,7 +53,10 @@ beforeAll(async () => {
       requests.push({ ...((await request.json()) as Omit<(typeof requests)[number], 'path'>), path });
       const text = `\`\`\`json\n${JSON.stringify({ commitMessage: 'feat: from the model' })}\n\`\`\``;
       if (path.endsWith('/chat/completions')) {
-        return Response.json({ choices: [{ message: { role: 'assistant', content: text } }] });
+        return Response.json({
+          choices: [{ message: { role: 'assistant', content: text } }],
+          usage: { prompt_tokens: 1234, completion_tokens: 56 }
+        });
       }
       return Response.json({
         id: 'msg_1',
@@ -116,10 +119,11 @@ test('commits a deleted file', async () => {
 
 test.each(['/v1', '/v1/chat/completions'])('commits with DeepSeek at base URL %s', async (base) => {
   await writeFile(join(dir, 'repo/new file.txt'), `for ${base}\n`);
-  await run('deepseek', { DEEPSEEK_API_KEY: 'test', DEEPSEEK_BASE_URL: server.url.origin + base });
+  const output = await run('deepseek', { DEEPSEEK_API_KEY: 'test', DEEPSEEK_BASE_URL: server.url.origin + base });
   expect(requests.map((request) => request.path)).toEqual(['/v1/chat/completions']);
   expect(requests[0]?.model).toBe('deepseek-flash');
   expect(requests[0]).not.toHaveProperty('max_tokens');
+  expect(output).toContain('Input tokens: 1234, Output tokens: 56');
   expect((await git('status', '--porcelain')).trim()).toBe('');
 });
 
