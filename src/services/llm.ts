@@ -43,7 +43,7 @@ async function ensureLogDirectory(): Promise<void> {
     await fs.mkdir(logDir, { recursive: true });
     logger.debug(`[LLM-LOGS] Log directory ensured at: ${logDir}`);
   } catch (error) {
-    logger.error(red(`[LLM-LOGS] Failed to create log directory: ${(error as Error).message}`));
+    logger.warn(yellow(`[LLM-LOGS] Failed to create log directory: ${(error as Error).message}`));
     throw new Error(`Log directory creation failed: ${(error as Error).message}`);
   }
 }
@@ -67,7 +67,7 @@ async function logRequest(logEntry: LLMLogEntry): Promise<string> {
 
     return logEntry.id;
   } catch (error) {
-    logger.error(red(`[LLM-LOGS] Failed to log LLM request: ${(error as Error).message}`));
+    logger.warn(yellow(`[LLM-LOGS] Failed to log LLM request: ${(error as Error).message}`));
     return logEntry.id;
   }
 }
@@ -282,4 +282,6 @@ export const generateCompletion = async (
   }
 };
 
-ensureLogDirectory().catch((err) => logger.error(red(`[LLM-LOGS] Log directory initialization error: ${err.message}`)));
+ensureLogDirectory().catch((err) =>
+  logger.warn(yellow(`[LLM-LOGS] Log directory initialization error: ${err.message}`))
+);

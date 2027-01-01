@@ -29,7 +29,7 @@ description: Commit changes and open or update GitHub pull requests with the ggp
 
 ## Check the result
 
-The command can report a problem and still end with exit code 0, so look at Git:
+A failed run ends with exit code 1 and prints the reason. After a successful one, look at Git:
 
 1. `git log -1 --stat` shows the new commit. Compare its message with the diff, and correct a claim that the diff does not support.
 2. `gh pr view --json url,title,body` shows the pull request. Give the user the URL.

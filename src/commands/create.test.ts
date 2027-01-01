@@ -24,6 +24,7 @@ let requests: {
   messages: { content: string | { text: string }[] }[];
 }[] = [];
 let stopReason = 'end_turn';
+let exitCode = 0;
 
 const git = (...args: string[]) => $`git ${args}`.cwd(join(dir, 'repo')).text();
 
@@ -41,7 +42,9 @@ const run = async (provider: string, env: Record<string, string>, ...args: strin
       ...env
     }
   });
-  return proc.stdout.text();
+  const output = await proc.stdout.text();
+  exitCode = await proc.exited;
+  return output;
 };
 
 // The settings file of the command, whose home is the test directory.
@@ -50,7 +53,8 @@ const settingsPath = () =>
     ? join(dir, 'pr-commit-ai-agent-nodejs/config.json')
     : configPath.replace(homedir(), dir);
 
-const runClaude = () => run('anthropic', { ANTHROPIC_API_KEY: 'test', ANTHROPIC_BASE_URL: server.url.origin });
+const runClaude = (...args: string[]) =>
+  run('anthropic', { ANTHROPIC_API_KEY: 'test', ANTHROPIC_BASE_URL: server.url.origin }, ...args);
 
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), 'ggpr-'));
@@ -115,11 +119,12 @@ afterAll(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-test('keeps the changes when the model stops early', async () => {
+test('fails, keeps the changes and makes no pull request when the model stops early', async () => {
   stopReason = 'max_tokens';
   await writeFile(join(dir, 'repo/new file.txt'), 'brand new content\n');
-  await runClaude();
+  await runClaude('--pr');
   stopReason = 'end_turn';
+  expect(exitCode).toBe(1);
   expect(requests).toHaveLength(1);
   expect((await git('log', '-1', '--format=%s')).trim()).toBe('init');
   expect((await git('status', '--porcelain')).trim()).toBe('?? "new file.txt"');
@@ -127,6 +132,7 @@ test('keeps the changes when the model stops early', async () => {
 
 test('commits a change that has only a new file, with its content in the prompt', async () => {
   await runClaude();
+  expect(exitCode).toBe(0);
   expect((await git('log', '-1', '--format=%s')).trim()).toBe('feat: from the model');
   expect((await git('status', '--porcelain')).trim()).toBe('');
   expect(JSON.stringify(requests[0]?.messages)).toContain('+brand new content');
@@ -228,4 +234,34 @@ esac
     'pr create --title feat: a title --body A description --base master'
   );
   expect(output).toContain('https://github.com/o/r/pull/1');
+  expect(exitCode).toBe(0);
+
+  await writeFile(
+    join(bin, 'gh'),
+    `#!/bin/sh
+case "$1 $2" in
+  'auth status') echo 'Logged in to github.com' ;;
+  'pr list') echo '[]' ;;
+  'pr create') exit 1 ;;
+esac
+`
+  );
+  await writeFile(join(dir, 'repo/new file.txt'), 'refused pull request\n');
+  await run(
+    'deepseek',
+    { DEEPSEEK_API_KEY: 'test', DEEPSEEK_BASE_URL: `${server.url.origin}/v1`, PATH: `${bin}:${process.env.PATH}` },
+    '--pr'
+  );
+  expect(exitCode).toBe(1);
+});
+
+test('names the providers for an unknown one, without a stack trace', async () => {
+  const { exitCode, stderr } = await $`bun ${resolve('bin/run.ts')} info`
+    .cwd(join(dir, 'repo'))
+    .env({ PATH: process.env.PATH, HOME: dir, XDG_CONFIG_HOME: dir, LLM_PROVIDER: 'opnai' })
+    .quiet()
+    .nothrow();
+  expect(exitCode).toBe(1);
+  expect(stderr.toString()).toContain('Unknown provider: opnai. Use one of openai, anthropic');
+  expect(stderr.toString()).not.toContain('setConfig');
 });

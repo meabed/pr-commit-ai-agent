@@ -29,6 +29,8 @@ description: Every command, option and environment variable of ggpr, and where t
 
 `--yes` cannot choose a target branch for you. If your branch does not track a remote branch, `ggpr` still asks.
 
+`ggpr` ends with exit code 0 when it worked or when you answered no, and with 1 when something failed, so a script can stop. With `--pr`, a pull request that could not be opened is a failure too.
+
 ## Environment variables
 
 | Variable | What it sets |
