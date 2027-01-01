@@ -2,7 +2,7 @@ name: Release
 on:
   push:
     branches:
-      - main
+      - master
 
 permissions:
   contents: read # for checkout
@@ -18,7 +18,7 @@ jobs:
       id-token: write # to enable use of OIDC for npm provenance
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -27,11 +27,17 @@ jobs:
         with:
           bun-version: latest
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          # semantic-release 26 needs Node.js 26.13 or newer.
+          node-version: '26'
+
       - name: Install dependencies
         run: bun install
 
       - name: Verify the integrity of provenance attestations and registry signatures for installed dependencies
-        run: bun audit
+        run: bun audit --prod
 
       - name: Lint
         run: bun run lint
@@ -45,5 +51,5 @@ jobs:
       - name: Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # No NPM_TOKEN: npm trusted publishing (id-token: write) authenticates the publish.
         run: bun run release

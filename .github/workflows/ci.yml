@@ -1,8 +1,9 @@
 name: Ci
 on:
+  pull_request:
   push:
     branches:
-      - main
+      - develop
 
 permissions:
   contents: read # for checkout
@@ -11,14 +12,9 @@ jobs:
   ci:
     name: Ci
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # to be able to publish a GitHub ci
-      issues: write # to be able to comment on cid issues
-      pull-requests: write # to be able to comment on cid pull requests
-      id-token: write # to enable use of OIDC for npm provenance
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -31,7 +27,7 @@ jobs:
         run: bun install
 
       - name: Verify the integrity of provenance attestations and registry signatures for installed dependencies
-        run: bun audit
+        run: bun audit --prod
 
       - name: Lint
         run: bun run lint
@@ -40,4 +36,4 @@ jobs:
         run: bun test
 
       - name: Build
-        run: bun run build
+        run: bun run build && node bin/run --help

@@ -1,4 +1,4 @@
-// get system prompt for LLM ( e.g. ollama, gpt-3.5-turbo, gpt-4, etc.)
+// get system prompt for LLM
 export function getSystemPrompt() {
   return `You are a senior software architect and code reviewer. Analyze the provided git diff to generate the following structured analysis:
 

@@ -44,7 +44,7 @@ GGPR is an AI-powered CLI tool that **supercharges your Git workflow** by genera
 
 ## 📋 Requirements
 
-- **Node.js** v18+
+- **Node.js** v22.12+
 - **Bun** (recommended) or npm
 - **Git** v2.25+
 - **GitHub CLI** (required for PR creation and updates, ensure it's installed and authenticated with the necessary scopes)
@@ -82,12 +82,13 @@ gh auth refresh --scopes repo,read:org,read:discussion,gist
 
 ### 2️⃣ Get Your API Keys 🔑
 
-GGPR supports multiple AI providers. Some offer **free credits** to get started:
+GGPR works with five providers (`openai`, `anthropic`, `gemini`, `deepseek`, `ollama`) and any model they serve: set `MODEL` or pass `--model`. For any other OpenAI-compatible service, such as OpenRouter, keep the `openai` provider and set `OPENAI_BASE_URL`. Some offer **free credits** to get started:
 
 - 🌟 **[OpenRouter](https://www.openrouter.ai/)** - Free credits and models available!
 - 🤖 **[OpenAI](https://platform.openai.com/signup)** - Industry-leading models.
 - 🧠 **[Anthropic](https://www.anthropic.com/)** - Advanced AI models.
-- 🔍 **[DeepSeek](https://deepseek.ai/)** - Specialized AI solutions.
+- ✨ **[Gemini](https://aistudio.google.com/)** - Google's models.
+- 🔍 **[DeepSeek](https://platform.deepseek.com/)** - Low-cost reasoning models.
 - 🖥️ **[Ollama](https://ollama.com/)** - Local models for privacy.
 
 ---

@@ -3,7 +3,6 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { createGoogleGenerativeAI, type GoogleGenerativeAIProvider } from '@ai-sdk/google';
 import Anthropic from '@anthropic-ai/sdk';
-import type { MessageParam } from '@anthropic-ai/sdk/resources/messages/messages';
 import { type GenerateObjectResult, generateObject, jsonSchema } from 'ai';
 import { tokenizeAndEstimateCost } from 'llm-cost';
 import { OpenAI } from 'openai';
@@ -182,32 +181,22 @@ async function logRequest(logEntry: LLMLogEntry): Promise<string> {
   }
 }
 
-/**
- * Get the default model for a specific LLM provider
- *
- * @param provider The LLM provider
- * @param customModel Optional custom model to override the default
- * @returns The model name to use
- */
-function getModelForProvider(provider: LLMProvider, customModel?: string): string {
-  if (customModel) {
-    return customModel;
-  }
+const DEFAULT_MODELS: Record<LLMProvider, string> = {
+  openai: 'gpt-5.6-terra',
+  anthropic: 'claude-sonnet-5-6',
+  deepseek: 'deepseek-flash',
+  ollama: 'llama2',
+  gemini: 'gemini-3.8-flash'
+};
 
-  switch (provider) {
-    case 'openai':
-      return config.model || 'gpt-3.5-turbo';
-    case 'anthropic':
-      return config.model || 'claude-3-sonnet-20240229';
-    case 'deepseek':
-      return config.model || 'deepseek-chat';
-    case 'ollama':
-      return config.model || 'llama2';
-    case 'gemini':
-      return config.model || 'gemini-1.5-pro';
-    default:
-      return 'unknown';
-  }
+/** The requested model, else the configured one, else the provider's default. */
+function getModelForProvider(provider: LLMProvider, customModel?: string): string {
+  return customModel || config.model || DEFAULT_MODELS[provider];
+}
+
+/** Models may wrap the requested JSON in a Markdown code block. */
+function unwrapJsonBlock(text: string): string {
+  return text.replace(/^```json\n/, '').replace(/\n```$/, '');
 }
 
 type LLMCostEstimate = {
@@ -277,7 +266,7 @@ async function openaiGenerate(
     throw new Error('OpenAI client not initialized. Check your API key.');
   }
 
-  const model = options.model || config.model || 'gpt-3.5-turbo';
+  const model = getModelForProvider('openai', options.model);
   logger.info(yellow(`[OPENAI] Making completion request with model: ${model}`));
 
   // Log input tokens
@@ -316,8 +305,7 @@ async function openaiGenerate(
             content: options.prompt,
             type: 'message'
           }
-        ],
-        temperature: options.temperature || 0.1
+        ]
       });
 
       outputText = response.output_text || '';
@@ -325,15 +313,7 @@ async function openaiGenerate(
     // Log combined input/output tokens and cost
     const tokenUsage = await logTokensAndCost(model, options.prompt, outputText);
 
-    // if the beginning of the output text ```json\n and end is \n``` remove both
-    if (outputText.startsWith('```json\n')) {
-      outputText = outputText.substring(8);
-    }
-    if (outputText.endsWith('\n```')) {
-      outputText = outputText.substring(0, outputText.length - 4);
-    }
-
-    return { text: outputText, response, tokenUsage };
+    return { text: unwrapJsonBlock(outputText), response, tokenUsage };
   } catch (error) {
     throw new Error(`OpenAI API error: ${(error as Error).message}`);
   }
@@ -349,42 +329,33 @@ async function anthropicGenerate(
     throw new Error('Anthropic client not initialized. Check your API key.');
   }
 
-  const model = options.model || config.model || 'claude-3-sonnet-20240229';
+  const model = getModelForProvider('anthropic', options.model);
   logger.info(yellow(`[ANTHROPIC] Making completion request with model: ${model}`));
 
   // Log input tokens
   await logTokensAndCost(model, options.prompt);
 
-  logger.debug(
-    `[ANTHROPIC] Request params: temperature=${options.temperature || 0.1}, maxTokens=${options.maxTokens || 1000000}`
-  );
-
   try {
-    const messages = [
-      {
-        role: 'user',
-        content: options.prompt
-      }
-    ] as MessageParam[];
-
     const response = await anthropicClient.messages.create({
       model,
-      messages,
-      temperature: options.temperature || 0.1,
-      max_tokens: options.maxTokens || 1000000,
-      thinking: {
-        type: 'disabled'
-      }
+      messages: [{ role: 'user', content: options.prompt }],
+      max_tokens: options.maxTokens || 16000
     });
 
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-expect-error
-    const responseText = response.content[0]?.text || '';
+    if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') {
+      throw new Error(`the response stopped early (${response.stop_reason})`);
+    }
+
+    // Thinking blocks can come before the text.
+    const responseText = response.content
+      .filter((block) => block.type === 'text')
+      .map((block) => block.text)
+      .join('');
 
     // Log combined input/output tokens and cost
     const tokenUsage = await logTokensAndCost(model, options.prompt, responseText);
 
-    return { text: responseText, response, tokenUsage };
+    return { text: unwrapJsonBlock(responseText), response, tokenUsage };
   } catch (error) {
     throw new Error(`Anthropic API error: ${(error as Error).message}`);
   }
@@ -400,60 +371,35 @@ async function deepseekGenerate(
     throw new Error('DeepSeek API key not configured.');
   }
 
-  const model = options.model || config.model || 'deepseek-chat';
-  const apiUrl = config.deepseek?.baseURL || 'https://api.deepseek.com/v1/chat/completions';
+  const model = getModelForProvider('deepseek', options.model);
+  // Earlier versions worked only with the full endpoint as the base URL, so saved settings can hold it.
+  const baseURL = config.deepseek.baseURL.replace(/\/chat\/completions\/?$/, '');
+  const client = new OpenAI({ apiKey: config.deepseek.apiKey, baseURL });
 
   logger.info(yellow(`[DEEPSEEK] Making completion request with model: ${model}`));
 
   // Log input tokens
   await logTokensAndCost(model, options.prompt);
 
-  logger.debug(
-    `[DEEPSEEK] Request params: temperature=${options.temperature || 0.1}, maxTokens=${options.maxTokens || 1000000}, url=${apiUrl}`
-  );
+  logger.debug(`[DEEPSEEK] Request params: maxTokens=${options.maxTokens ?? 'default'}, url=${baseURL}`);
 
   try {
-    const response = await fetch(apiUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${config.deepseek.apiKey}`
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          {
-            role: 'user',
-            content: options.prompt
-          }
-        ],
-        temperature: options.temperature || 0.1,
-        max_tokens: options.maxTokens || 1000000
-      })
+    const response = await client.chat.completions.create({
+      model,
+      messages: [{ role: 'user', content: options.prompt }],
+      max_tokens: options.maxTokens,
+      response_format: { type: 'json_object' }
     });
 
-    if (!response.ok) {
-      throw new Error(`DeepSeek API error: ${response.status} ${response.statusText}`);
+    const responseText = response.choices?.[0]?.message?.content;
+    if (!responseText) {
+      throw new Error('the response has no text');
     }
-
-    const data = (await response.json()) as unknown as {
-      choices: {
-        message: {
-          content: string;
-        };
-      }[];
-    };
-
-    if (!data || !data.choices || !data.choices[0]?.message) {
-      throw new Error('Invalid response format from DeepSeek API');
-    }
-
-    const responseText = data.choices[0].message.content || '';
 
     // Log combined input/output tokens and cost
     const tokenUsage = await logTokensAndCost(model, options.prompt, responseText);
 
-    return { text: responseText, response, tokenUsage };
+    return { text: unwrapJsonBlock(responseText), response, tokenUsage };
   } catch (error) {
     throw new Error(`DeepSeek API error: ${(error as Error).message}`);
   }
@@ -465,7 +411,7 @@ async function deepseekGenerate(
 async function ollamaGenerate(
   options: CompletionOptions
 ): Promise<{ response: unknown; text: string; tokenUsage?: LLMCostEstimate }> {
-  const model = options.model || config.model || 'llama2';
+  const model = getModelForProvider('ollama', options.model);
   const apiUrl = config.ollama?.baseURL || 'http://localhost:11434/api/generate';
 
   logger.info(yellow(`[OLLAMA] Making completion request with model: ${model}`));
@@ -538,7 +484,7 @@ async function geminiGenerate(options: CompletionOptions): Promise<{
     throw new Error('Gemini client not initialized. Check your API key.');
   }
 
-  const model = options.model || config.model || 'gemini-1.5-pro';
+  const model = getModelForProvider('gemini', options.model);
   logger.info(yellow(`[GEMINI] Making completion request with model: ${model}`));
 
   // Log input tokens

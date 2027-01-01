@@ -63,7 +63,7 @@ export function builder(yargs: Argv): Argv<CreateArgv> {
     })
     .option('model', {
       type: 'string',
-      describe: 'LLM model to use (e.g., gpt-3.5-turbo, gpt-4)',
+      describe: 'LLM model to use (e.g., gpt-5.6-terra, claude-sonnet-5-6)',
       default: config.model
     })
     .option('draft', {
@@ -305,7 +305,7 @@ async function getUpstreamBranch(
     let branchInfo: BranchSummary;
     try {
       branchInfo = await git.branch();
-      if (!branchInfo || !branchInfo.current) {
+      if (!branchInfo?.current) {
         logger.error(red('[BRANCH] Branch information is undefined or missing current branch.'));
         throw new Error('Could not determine current branch');
       }
@@ -334,7 +334,7 @@ async function getUpstreamBranch(
     let remoteBranches: BranchSummary;
     try {
       remoteBranches = await git.branch(['--remotes']);
-      if (!remoteBranches || !remoteBranches.all) {
+      if (!remoteBranches?.all) {
         logger.error(red('[BRANCH] Remote branches information is undefined.'));
         throw new Error('Could not retrieve remote branches');
       }
@@ -407,28 +407,27 @@ async function handleUncommittedChanges(
     process.exit(0);
   }
 
-  logger.info(yellow('[COMMIT] Collecting modified file details for analysis...'));
+  logger.info(yellow('[COMMIT] Collecting changed file details for analysis...'));
 
-  // Filter out lock files and other noise from analysis
-  const modifiedFiles =
-    status && Array.isArray(status.modified) ? status.modified.filter((e) => e && !ignoredFiles.includes(e)) : [];
+  // Every changed file counts: modified, new, deleted and renamed. Lock files are noise for the analysis.
+  const changedFiles = status.files.filter((file) => !ignoredFiles.includes(file.path));
 
-  if (!modifiedFiles || modifiedFiles.length === 0) {
-    logger.info(yellow('[COMMIT] No modified files to analyze.'));
+  if (changedFiles.length === 0) {
+    logger.info(yellow('[COMMIT] No changed files to analyze.'));
     return;
   }
 
   // Build a string containing all file diffs for AI analysis
   const tempModified = [] as string[];
-  for (const file of modifiedFiles) {
-    if (!file) {
-      continue;
-    }
+  for (const { path: file, index } of changedFiles) {
     logger.info(yellow(`[COMMIT] Analyzing changes in: ${file}`));
     try {
-      const stagedDiff = await git.diff(['-U3', '--minimal', '--staged', file]);
-      const unstagedDiff = await git.diff(['-U3', '--minimal', file]);
-      const diff = stagedDiff + unstagedDiff;
+      // Git has no diff for an untracked file, so compare it with an empty one.
+      const diff =
+        index === '?'
+          ? await git.raw(['diff', '--no-index', '--', '/dev/null', file])
+          : (await git.diff(['-U3', '--minimal', '--staged', '--', file])) +
+            (await git.diff(['-U3', '--minimal', '--', file]));
       tempModified.push(`
 filename: ${file}
 diff changes: ${diff}
@@ -642,7 +641,7 @@ async function optimizeCommitMessages(
 
   // Only focus on the last commit for optimization
   const lastCommit = commits?.all?.[0];
-  if (!lastCommit || !lastCommit.hash) {
+  if (!lastCommit?.hash) {
     logger.info(yellow('[OPTIMIZE] No commits found to optimize'));
     return;
   }
@@ -884,7 +883,7 @@ async function createAndPushPR(
   let latestCommit: LogResult;
   try {
     latestCommit = await git.log(['-1']);
-    if (!latestCommit || !latestCommit.latest) {
+    if (!latestCommit?.latest) {
       logger.error(red('[PR-CREATE] Latest commit information is undefined.'));
       throw new Error('Could not retrieve latest commit information');
     }
@@ -899,7 +898,7 @@ async function createAndPushPR(
   let branchSummary: BranchSummary;
   try {
     branchSummary = await git.branch();
-    if (!branchSummary || !branchSummary.current) {
+    if (!branchSummary?.current) {
       logger.error(red('[PR-CREATE] Branch summary or current branch is undefined.'));
       throw new Error('Could not determine current branch');
     }

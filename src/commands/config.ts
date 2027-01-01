@@ -167,19 +167,19 @@ async function configureDefaultModel(provider?: string) {
   // Suggest popular models based on the selected provider
   switch (currentProvider) {
     case 'openai':
-      suggestedModels = ['gpt-5', 'gpt-4o', 'gpt-3.5-turbo'];
+      suggestedModels = ['gpt-5.6-terra', 'gpt-5.6-sol', 'gpt-5.6-luna'];
       break;
     case 'anthropic':
-      suggestedModels = ['claude-opus-4.1', 'claude-sonnet-4', 'claude-3.5-haiku'];
+      suggestedModels = ['claude-sonnet-5-6', 'claude-opus-5-6', 'claude-haiku-5-5'];
       break;
     case 'gemini':
-      suggestedModels = ['gemini-2.5-pro', 'gemini-2.5-flash'];
+      suggestedModels = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
       break;
     case 'ollama':
       suggestedModels = ['llama4', 'llama3.2', 'mistral', 'codellama', 'qwen3'];
       break;
     case 'deepseek':
-      suggestedModels = ['deepseek-r1', 'deepseek-v3'];
+      suggestedModels = ['deepseek-flash', 'deepseek-v4-pro'];
       break;
   }
 
