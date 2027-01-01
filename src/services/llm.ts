@@ -182,11 +182,11 @@ async function logRequest(logEntry: LLMLogEntry): Promise<string> {
 }
 
 const DEFAULT_MODELS: Record<LLMProvider, string> = {
-  openai: 'gpt-5.6-terra',
+  openai: 'gpt-6.2-sol',
   anthropic: 'claude-sonnet-5-6',
   deepseek: 'deepseek-flash',
   ollama: 'llama2',
-  gemini: 'gemini-3.8-flash'
+  gemini: 'gemini-4-hydrogen'
 };
 
 /** The requested model, else the configured one, else the provider's default. */

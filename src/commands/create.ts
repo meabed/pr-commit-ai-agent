@@ -63,7 +63,7 @@ export function builder(yargs: Argv): Argv<CreateArgv> {
     })
     .option('model', {
       type: 'string',
-      describe: 'LLM model to use (e.g., gpt-5.6-terra, claude-sonnet-5-6)',
+      describe: 'LLM model to use (e.g., gpt-6.2-sol, claude-sonnet-5-6)',
       default: config.model
     })
     .option('draft', {

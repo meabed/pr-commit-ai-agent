@@ -4,6 +4,13 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { $, type Server } from 'bun';
 
+// A Git hook passes its own index and directory on; the repositories here must not use them.
+for (const name of Object.keys(process.env)) {
+  if (name.startsWith('GIT_')) {
+    delete process.env[name];
+  }
+}
+
 // Runs the real command in a real repository, against a local server in place of the provider's API.
 let dir: string;
 let server: Server<undefined>;
