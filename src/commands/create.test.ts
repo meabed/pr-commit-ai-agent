@@ -4,17 +4,23 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { $, type Server } from 'bun';
 
-// Runs the real command in a real repository, against a local server in place of the Claude API.
+// Runs the real command in a real repository, against a local server in place of the provider's API.
 let dir: string;
 let server: Server<undefined>;
-let requests: { model: string; max_tokens: number; temperature?: number; messages: { content: string }[] }[] = [];
+let requests: {
+  path: string;
+  model: string;
+  max_tokens?: number;
+  temperature?: number;
+  messages: { content: string }[];
+}[] = [];
 let stopReason = 'end_turn';
 
 const git = (...args: string[]) => $`git ${args}`.cwd(join(dir, 'repo')).text();
 
-const run = async () => {
+const run = async (provider: string, env: Record<string, string>) => {
   requests = [];
-  const proc = Bun.spawn(['bun', resolve('bin/run.ts'), '--yes', '--provider', 'anthropic'], {
+  const proc = Bun.spawn(['bun', resolve('bin/run.ts'), '--yes', '--provider', provider], {
     cwd: join(dir, 'repo'),
     stdin: 'ignore',
     stdout: 'ignore',
@@ -23,20 +29,25 @@ const run = async () => {
       PATH: process.env.PATH,
       HOME: dir,
       XDG_CONFIG_HOME: dir,
-      ANTHROPIC_API_KEY: 'test',
-      ANTHROPIC_BASE_URL: server.url.origin
+      ...env
     }
   });
   await proc.exited;
 };
+
+const runClaude = () => run('anthropic', { ANTHROPIC_API_KEY: 'test', ANTHROPIC_BASE_URL: server.url.origin });
 
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), 'ggpr-'));
   server = Bun.serve({
     port: 0,
     fetch: async (request) => {
-      requests.push((await request.json()) as (typeof requests)[number]);
+      const path = new URL(request.url).pathname;
+      requests.push({ ...((await request.json()) as Omit<(typeof requests)[number], 'path'>), path });
       const text = `\`\`\`json\n${JSON.stringify({ commitMessage: 'feat: from the model' })}\n\`\`\``;
+      if (path.endsWith('/chat/completions')) {
+        return Response.json({ choices: [{ message: { role: 'assistant', content: text } }] });
+      }
       return Response.json({
         id: 'msg_1',
         type: 'message',
@@ -72,7 +83,7 @@ afterAll(async () => {
 test('keeps the changes when the model stops early', async () => {
   stopReason = 'max_tokens';
   await writeFile(join(dir, 'repo/new file.txt'), 'brand new content\n');
-  await run();
+  await runClaude();
   stopReason = 'end_turn';
   expect(requests).toHaveLength(1);
   expect((await git('log', '-1', '--format=%s')).trim()).toBe('init');
@@ -80,7 +91,7 @@ test('keeps the changes when the model stops early', async () => {
 });
 
 test('commits a change that has only a new file, with its content in the prompt', async () => {
-  await run();
+  await runClaude();
   expect((await git('log', '-1', '--format=%s')).trim()).toBe('feat: from the model');
   expect((await git('status', '--porcelain')).trim()).toBe('');
   expect(requests[0]?.messages[0]?.content).toContain('+brand new content');
@@ -91,7 +102,16 @@ test('commits a change that has only a new file, with its content in the prompt'
 
 test('commits a deleted file', async () => {
   await unlink(join(dir, 'repo/old.txt'));
-  await run();
+  await runClaude();
   expect(requests[0]?.messages[0]?.content).toContain('-old content');
   expect((await git('ls-files')).trim()).toBe('new file.txt');
+});
+
+test.each(['/v1', '/v1/chat/completions'])('commits with DeepSeek at base URL %s', async (base) => {
+  await writeFile(join(dir, 'repo/new file.txt'), `for ${base}\n`);
+  await run('deepseek', { DEEPSEEK_API_KEY: 'test', DEEPSEEK_BASE_URL: server.url.origin + base });
+  expect(requests.map((request) => request.path)).toEqual(['/v1/chat/completions']);
+  expect(requests[0]?.model).toBe('deepseek-flash');
+  expect(requests[0]).not.toHaveProperty('max_tokens');
+  expect((await git('status', '--porcelain')).trim()).toBe('');
 });

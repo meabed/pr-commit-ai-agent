@@ -372,59 +372,34 @@ async function deepseekGenerate(
   }
 
   const model = getModelForProvider('deepseek', options.model);
-  const apiUrl = config.deepseek?.baseURL || 'https://api.deepseek.com/v1/chat/completions';
+  // Earlier versions worked only with the full endpoint as the base URL, so saved settings can hold it.
+  const baseURL = config.deepseek.baseURL.replace(/\/chat\/completions\/?$/, '');
+  const client = new OpenAI({ apiKey: config.deepseek.apiKey, baseURL });
 
   logger.info(yellow(`[DEEPSEEK] Making completion request with model: ${model}`));
 
   // Log input tokens
   await logTokensAndCost(model, options.prompt);
 
-  logger.debug(
-    `[DEEPSEEK] Request params: temperature=${options.temperature || 0.1}, maxTokens=${options.maxTokens || 1000000}, url=${apiUrl}`
-  );
+  logger.debug(`[DEEPSEEK] Request params: maxTokens=${options.maxTokens ?? 'default'}, url=${baseURL}`);
 
   try {
-    const response = await fetch(apiUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${config.deepseek.apiKey}`
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          {
-            role: 'user',
-            content: options.prompt
-          }
-        ],
-        temperature: options.temperature || 0.1,
-        max_tokens: options.maxTokens || 1000000
-      })
+    const response = await client.chat.completions.create({
+      model,
+      messages: [{ role: 'user', content: options.prompt }],
+      max_tokens: options.maxTokens,
+      response_format: { type: 'json_object' }
     });
 
-    if (!response.ok) {
-      throw new Error(`DeepSeek API error: ${response.status} ${response.statusText}`);
+    const responseText = response.choices?.[0]?.message?.content;
+    if (!responseText) {
+      throw new Error('the response has no text');
     }
-
-    const data = (await response.json()) as unknown as {
-      choices: {
-        message: {
-          content: string;
-        };
-      }[];
-    };
-
-    if (!data?.choices?.[0]?.message) {
-      throw new Error('Invalid response format from DeepSeek API');
-    }
-
-    const responseText = data.choices[0].message.content || '';
 
     // Log combined input/output tokens and cost
     const tokenUsage = await logTokensAndCost(model, options.prompt, responseText);
 
-    return { text: responseText, response, tokenUsage };
+    return { text: unwrapJsonBlock(responseText), response, tokenUsage };
   } catch (error) {
     throw new Error(`DeepSeek API error: ${(error as Error).message}`);
   }
