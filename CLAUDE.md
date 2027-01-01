@@ -108,3 +108,4 @@ The `llm.ts` service provides a unified interface for multiple providers:
 - User docs live in `website/content`. Update them, `README.md` and `skills/pr-commit-ai-agent/SKILL.md` in the same change as the behavior.
 - `website/recordings/record.py` records the demos with the published version, a real model and a real repository. Run it again when the output of `ggpr` changes, then update `website/lib/runs.ts`: a test checks that its texts are in the recordings.
 - Commits with the scope `website` never publish the package.
+- `overrides` in `package.json` lifts `katex` and `minimatch`, which nextra 4.6 pins to versions with known advisories: `bun audit --prod` stops CI and the release on them. Remove each one when nextra asks for a fixed version.

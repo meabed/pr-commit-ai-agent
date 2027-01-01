@@ -111,5 +111,9 @@
   "patchedDependencies": {
     "nextra-theme-docs@4.6.1": "patches/nextra-theme-docs@4.6.1.patch",
     "nextra@4.6.1": "patches/nextra@4.6.1.patch"
+  },
+  "overrides": {
+    "katex": "^0.19.8",
+    "minimatch": "^11.0.33"
   }
 }
