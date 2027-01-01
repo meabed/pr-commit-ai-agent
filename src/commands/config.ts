@@ -5,19 +5,19 @@
  */
 
 import { blue, bold, green, red, yellow } from 'picocolors';
-import { config, configInstance, initializeConfig } from '../config';
+import { config, configPath, resetConfig as resetSavedConfig, setConfig } from '../config';
 import { logger } from '../logger';
 
 export const command = 'config';
 export const describe = 'View and modify configuration settings';
 export const aliases = ['conf', 'c'];
 
-type ConfigAction = 'list' | 'set' | 'get' | 'reset' | 'exit';
+type ConfigAction = 'list' | 'set' | 'reset' | 'exit';
 
 export async function handler() {
   // Interactive mode
   logger.info(bold(blue('PR-Agent Configuration Manager')));
-  logger.info(yellow('Current configuration path: ') + blue(configInstance.path));
+  logger.info(yellow('Current configuration path: ') + blue(configPath));
   logger.info(yellow('Press Ctrl+C at any time to exit'));
 
   // Display current configuration
@@ -305,7 +305,7 @@ async function performAction(action: ConfigAction, key?: string, value?: string)
         }));
 
       try {
-        configInstance.set(key, finalValue);
+        setConfig(key, finalValue);
         logger.info(green(`Updated ${key} = ${key.endsWith('apiKey') ? '********' : finalValue}`));
       } catch (error) {
         logger.error(red(`Failed to set ${key}: ${(error as Error).message}`));
@@ -313,21 +313,8 @@ async function performAction(action: ConfigAction, key?: string, value?: string)
       break;
     }
 
-    case 'get': {
-      if (!key) {
-        logger.error(red('Key must be specified for get action'));
-        return;
-      }
-
-      const val = configInstance.get(key);
-      logger.info(`${key} = ${val}`);
-      break;
-    }
-
     case 'reset': {
-      configInstance.clear();
-      // Re-initialize with environment variables
-      initializeConfig();
+      resetSavedConfig();
       logger.info(green('Configuration reset to defaults'));
       break;
     }

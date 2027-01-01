@@ -1,4 +1,6 @@
 // Bun build configuration
+import { dependencies } from './package.json';
+
 await Bun.build({
   entrypoints: ['./bin/run.ts'],
   outdir: './dist',
@@ -8,22 +10,8 @@ await Bun.build({
   format: 'esm',
   minify: process.env.NODE_ENV === 'production',
   sourcemap: process.env.NODE_ENV !== 'production' ? 'external' : 'none',
-  external: [
-    'yargs',
-    'simple-git',
-    'openai',
-    '@anthropic-ai/sdk',
-    '@ai-sdk/google',
-    'execa',
-    'conf',
-    'consola',
-    'dotenv',
-    'ai',
-    'uuid',
-    'giget'
-  ]
+  // Packages in devDependencies are bundled.
+  external: Object.keys(dependencies)
 });
 
 console.log('Build completed successfully!');
-
-export {};

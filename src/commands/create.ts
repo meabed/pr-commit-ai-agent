@@ -9,9 +9,10 @@
  * 3. Optimizing the most recent commit message to follow best practices
  * 4. Creating and pushing a PR with AI-generated content
  */
+import { execFile } from 'node:child_process';
 import * as process from 'node:process';
+import { promisify } from 'node:util';
 import type { PromptOptions } from 'consola';
-import { execa } from 'execa';
 import { green, red, yellow } from 'picocolors';
 import { type BranchSummary, type LogResult, type SimpleGit, type StatusResult, simpleGit } from 'simple-git';
 import type { ArgumentsCamelCase, Argv } from 'yargs';
@@ -31,6 +32,16 @@ interface CreateArgv {
   pr?: boolean;
   draft?: boolean;
 }
+
+/** Runs the GitHub CLI. Throws when it fails or is not installed. */
+const gh = (args: string[]) => promisify(execFile)('gh', args, { maxBuffer: 16 * 1024 * 1024 });
+
+/** The same, for a question that may fail. */
+const tryGh = (args: string[]) =>
+  gh(args).then(
+    ({ stdout }) => ({ stdout, exitCode: 0 }),
+    ({ stdout = '' }: { stdout?: string }) => ({ stdout, exitCode: 1 })
+  );
 
 /**
  * Configure command line arguments for the create command
@@ -134,7 +145,7 @@ async function checkForExistingPR(branchName: string): Promise<{ url: string; nu
 
   try {
     // Check if GitHub CLI is available
-    const { exitCode: ghExitCode } = await execa('gh', ['--version'], { reject: false });
+    const { exitCode: ghExitCode } = await tryGh(['--version']);
 
     if (ghExitCode !== 0) {
       logger.debug('[PR-CHECK] GitHub CLI not available for PR check');
@@ -142,11 +153,18 @@ async function checkForExistingPR(branchName: string): Promise<{ url: string; nu
     }
 
     // Use GitHub CLI to list PRs for the current branch
-    const { stdout: prJson, exitCode } = await execa(
-      'gh',
-      ['pr', 'list', '--head', branchName, '--state', 'open', '--json', 'url,number,title', '--limit', '1'],
-      { reject: false }
-    );
+    const { stdout: prJson, exitCode } = await tryGh([
+      'pr',
+      'list',
+      '--head',
+      branchName,
+      '--state',
+      'open',
+      '--json',
+      'url,number,title',
+      '--limit',
+      '1'
+    ]);
 
     if (exitCode !== 0 || !prJson) {
       logger.debug(`[PR-CHECK] No PR information available for branch ${branchName}`);
@@ -987,19 +1005,15 @@ async function createAndPushPR(
             let currentTitle = existingPR.title || '';
             let currentDescription = '';
             try {
-              const { stdout: prDetails } = await execa(
-                'gh',
-                [
-                  'pr',
-                  'view',
-                  existingPR.number.toString(),
-                  '--json',
-                  'title,body',
-                  '--jq',
-                  '{title: .title, body: .body}'
-                ],
-                { reject: false }
-              );
+              const { stdout: prDetails } = await tryGh([
+                'pr',
+                'view',
+                existingPR.number.toString(),
+                '--json',
+                'title,body',
+                '--jq',
+                '{title: .title, body: .body}'
+              ]);
 
               const prDetailsObj = JSON.parse(prDetails.trim());
               currentTitle = prDetailsObj.title || '';
@@ -1106,7 +1120,7 @@ ${updatedDescriptionData.updatedDescription.substring(0, 200)}... (truncated)
 
               if (confirmDescription) {
                 try {
-                  await execa('gh', [
+                  await gh([
                     'pr',
                     'edit',
                     existingPR.number.toString(),
@@ -1322,14 +1336,12 @@ Branch name: ${prData.suggestedBranchName}
 
         try {
           // Check if 'gh' command is available
-          const { exitCode: ghExitCode } = await execa('gh', ['--version'], { reject: false });
+          const { exitCode: ghExitCode } = await tryGh(['--version']);
           isGitHubCliAvailable = ghExitCode === 0;
 
           if (isGitHubCliAvailable) {
             // Check if GitHub CLI is authenticated
-            const { stdout: authStatus, exitCode: authExitCode } = await execa('gh', ['auth', 'status'], {
-              reject: false
-            });
+            const { stdout: authStatus, exitCode: authExitCode } = await tryGh(['auth', 'status']);
             isGitHubCliConfigured = authExitCode === 0 && authStatus.includes('Logged in to');
 
             if (!isGitHubCliConfigured) {
@@ -1381,7 +1393,7 @@ To: ${upstreamBranch.replace('origin/', '')}
             try {
               // Add draft flag if argv.draft is true
               const draftFlag = draft === true ? ['--draft'] : [];
-              const { stdout } = await execa('gh', [
+              const { stdout } = await gh([
                 'pr',
                 'create',
                 '--title',
@@ -1396,7 +1408,7 @@ To: ${upstreamBranch.replace('origin/', '')}
               // Extract PR URL from output or get it using gh pr view
               let prUrl = stdout.trim();
               if (!prUrl.includes('http')) {
-                const { stdout: viewOutput } = await execa('gh', ['pr', 'view', '--json', 'url', '--jq', '.url']);
+                const { stdout: viewOutput } = await gh(['pr', 'view', '--json', 'url', '--jq', '.url']);
                 prUrl = viewOutput.trim();
               }
 
@@ -1414,7 +1426,7 @@ To: ${upstreamBranch.replace('origin/', '')}
 `);
             }
           } catch (error) {
-            logger.warn(yellow(`[PR-CREATE] Failed to import execa module: ${(error as Error).message}`));
+            logger.warn(yellow(`[PR-CREATE] Could not use the GitHub CLI: ${(error as Error).message}`));
             logger.info(yellow('[PR-CREATE] Create PR manually using:'));
             logger.info(`
 Title: ${prData.prTitle}

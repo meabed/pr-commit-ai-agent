@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
-import yargs, { type CommandModule, type Options } from 'yargs';
-import 'dotenv/config';
 import { bgBlue, bold, red } from 'picocolors';
+import yargs, { type CommandModule, type Options } from 'yargs';
 import { hideBin } from 'yargs/helpers';
 import { commands } from '../src';
 
