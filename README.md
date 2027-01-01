@@ -44,7 +44,7 @@ GGPR is an AI-powered CLI tool that **supercharges your Git workflow** by genera
 
 ## 📋 Requirements
 
-- **Node.js** v18+
+- **Node.js** v22.12+
 - **Bun** (recommended) or npm
 - **Git** v2.25+
 - **GitHub CLI** (required for PR creation and updates, ensure it's installed and authenticated with the necessary scopes)
